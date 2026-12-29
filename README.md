@@ -1,6 +1,6 @@
 # web-chung
 
-Web chứng khoán riêng: bảng giá, chi tiết cổ phiếu và bộ lọc cho HOSE và UPCoM.
+Web chứng khoán riêng: bảng giá, chi tiết cổ phiếu, bộ lọc cho HOSE và UPCoM, cùng trang tin và nhận định bạn tự viết.
 
 ## Cài đặt trên máy của bạn
 
@@ -12,6 +12,16 @@ Web chứng khoán riêng: bảng giá, chi tiết cổ phiếu và bộ lọc c
 Khóa API chỉ nằm trong tệp `.env` trên máy bạn. Tệp này không được đưa lên GitHub. Có khóa mới thì chạy lại `./cai-dat.sh`.
 
 Lần đầu chạy với dữ liệu thật, hệ thống phải tải 5 năm lịch sử của toàn thị trường nên cần chờ. Máy phải bật và Docker phải chạy thì giá mới được cập nhật.
+
+## Tin và nhận định
+
+Vào mục "Tin và nhận định", bấm "Viết bài", chọn loại bài rồi lưu nháp hoặc đăng. Muốn đăng phải ghi nguồn và thời điểm của số liệu. Tin gắn mã nào sẽ hiện ở trang chi tiết của mã đó. Hiện chỉ bạn đọc được các bài này, vì web chỉ mở trên máy bạn và cần đăng nhập.
+
+Bài viết luôn nằm ở cơ sở dữ liệu thật `webchung_live`, nên vẫn còn khi chuyển từ DỮ LIỆU MẪU sang dữ liệu thật. Để sao lưu bài viết ra tệp `bai-viet.sql`:
+
+```
+docker compose exec -T db pg_dump -U postgres -t posts webchung_live > bai-viet.sql
+```
 
 ## Kiểm tra nguồn trước khi tin dùng
 
@@ -47,6 +57,7 @@ Giới hạn đã biết: vốn hóa dùng số cổ phiếu niêm yết, có th
 - `backend/app/providers/`: mỗi nguồn dữ liệu một tệp
 - `backend/app/worker.py`: nạp lịch sử và nhận giá trong phiên
 - `backend/app/api.py`: máy chủ dữ liệu, cần đăng nhập
+- `backend/app/posts.py`: tin doanh nghiệp và nhận định
 - `web/`: giao diện Next.js
 
 Biểu đồ dùng [Lightweight Charts](https://www.tradingview.com/lightweight-charts/) của TradingView.

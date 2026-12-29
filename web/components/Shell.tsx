@@ -5,7 +5,7 @@ import { call, usePolling } from "@/lib/api";
 import { day, time } from "@/lib/format";
 import type { Status } from "@/lib/types";
 
-const NAV = [["/", "Bảng giá"], ["/bo-loc", "Bộ lọc"]] as const;
+const NAV = [["/", "Bảng giá"], ["/bo-loc", "Bộ lọc"], ["/tin-tuc", "Tin và nhận định"]] as const;
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -14,12 +14,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="shell">
       {s?.data_mode === "sample" && (
-        <p className="sample" role="note"><strong>DỮ LIỆU MẪU.</strong> Công ty và mọi con số do máy sinh ra, không dùng để đầu tư.</p>
+        <p className="sample" role="note"><strong>DỮ LIỆU MẪU.</strong> {path.startsWith("/tin-tuc") ? "Bảng giá đang dùng số do máy sinh ra. Riêng bài viết là nội dung bạn tự soạn và vẫn được giữ khi chuyển sang dữ liệu thật." : "Công ty và mọi con số do máy sinh ra, không dùng để đầu tư."}</p>
       )}
       <header className="top">
         <nav aria-label="Trang chính">
           {NAV.map(([href, label]) => (
-            <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>
+            <Link key={href} href={href} aria-current={(href === "/" ? path === href : path.startsWith(href)) ? "page" : undefined}>{label}</Link>
           ))}
         </nav>
         <div className="status" aria-live="polite">

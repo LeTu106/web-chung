@@ -1,13 +1,14 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { PostList } from "@/components/PostList";
 import { PriceChart } from "@/components/PriceChart";
 import { Shell } from "@/components/Shell";
 import { Star } from "@/components/Star";
 import { usePolling } from "@/lib/api";
 import { FIELDS } from "@/lib/fields";
 import { billions, billionsSigned, boardName, day, EMPTY, integer, percentSigned, price, priceChange, time, tone } from "@/lib/format";
-import type { Financial, Stock } from "@/lib/types";
+import type { Financial, PostRow, Stock } from "@/lib/types";
 
 const LINES: [string, (f: Financial) => number | null][] = [
   ["Doanh thu", (f) => f.revenue], ["Lợi nhuận sau thuế công ty mẹ", (f) => f.net_profit], ["Tổng tài sản", (f) => f.total_assets],
@@ -17,6 +18,7 @@ const LINES: [string, (f: Financial) => number | null][] = [
 export default function StockPage() {
   const { symbol } = useParams<{ symbol: string }>();
   const { data: d, error, setData } = usePolling<Stock>(`/stocks/${encodeURIComponent(symbol)}`, 15_000);
+  const { data: news } = usePolling<{ rows: PostRow[] }>(`/posts?limit=10&symbol=${encodeURIComponent(symbol)}`, 60_000);
   const [annual, setAnnual] = useState(false);
   // Giữ nguyên biểu đồ khi lịch sử không đổi, để không mất vị trí đang xem
   const key = d ? `${d.info.symbol}|${d.bars.length}|${d.bars_at}|${d.bars[0]?.close}` : "";
@@ -87,6 +89,11 @@ export default function StockPage() {
               <p className="muted note">Nguồn: {periods[0].source === "sample" ? "DỮ LIỆU MẪU" : "FHSC Open API"}, cập nhật {time(periods[0].updated_at)}.</p>
             </>
           ) : <p className="empty">Chưa có báo cáo tài chính cho mã này. Các tiêu chí P/E, P/B, ROE, tăng trưởng và nợ vay sẽ để trống.</p>}
+        </section>
+
+        <section>
+          <h2>Tin và nhận định về {info.symbol}</h2>
+          {news?.rows.length ? <PostList rows={news.rows} /> : <p className="empty">{news ? "Chưa có bài nào gắn mã này" : "Đang tải"}</p>}
         </section>
 
         <div className="pair">

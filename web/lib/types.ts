@@ -31,3 +31,11 @@ export type Stock = {
 export type Criterion = { field: MetricKey; min: number | null; max: number | null };
 export type Screen = { criteria: Criterion[]; boards: string[] };
 export type SavedFilter = { id: number; name: string; criteria: Screen };
+export type PostKind = "company" | "market";
+export type PostInput = {
+  kind: PostKind; status: "draft" | "published"; title: string; body: string; symbols: string[];
+  market_day: string | null; source_name: string; source_url: string; data_at: string | null;
+};
+type PostMeta = { id: number; created_at: string; updated_at: string; published_at: string | null };
+export type PostRow = Omit<PostInput, "body"> & PostMeta & { excerpt: string };
+export type Post = PostInput & PostMeta & { known_symbols: string[] };

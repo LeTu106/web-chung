@@ -14,6 +14,8 @@ def _env(name: str, default: str = "") -> str:
 @dataclass(frozen=True)
 class Settings:
     database_url: str = field(default_factory=lambda: _env("DATABASE_URL"), repr=False)
+    # Nơi lưu bài viết. Để trống thì dùng chung với DATABASE_URL.
+    posts_database_url: str = field(default_factory=lambda: _env("POSTS_DATABASE_URL"), repr=False)
     data_mode: str = field(default_factory=lambda: _env("DATA_MODE", "sample"))  # sample | live
     password_hash: str = field(default_factory=lambda: _env("APP_PASSWORD_HASH"), repr=False)
     session_secret: str = field(default_factory=lambda: _env("SESSION_SECRET"), repr=False)

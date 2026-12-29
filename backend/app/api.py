@@ -9,7 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from . import auth, db, ingest
+from . import auth, db, ingest, posts
 from .config import VN, Settings
 from .worker import in_session
 
@@ -48,8 +48,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.pool = db.make_pool(s.database_url)
         with app.state.pool.connection() as conn:
             db.init(conn, s.data_mode)
+        shared = s.posts_database_url in ("", s.database_url)
+        app.state.posts_pool = app.state.pool if shared else db.make_pool(s.posts_database_url)
+        with app.state.posts_pool.connection() as conn:
+            posts.init(conn)
         yield
         app.state.pool.close()
+        if not shared:
+            app.state.posts_pool.close()
 
     app = FastAPI(title="web-chung", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -234,4 +240,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         conn.execute("DELETE FROM saved_filters WHERE id=%s", (filter_id,))
         return {"ok": True}
 
+    app.include_router(posts.make_router(owner))
     return app

@@ -21,6 +21,13 @@ export const percentSigned = (x: N) => show(x, (v) => signed(v, n1.format(v * 10
 
 export const time = (iso: string | null | undefined) =>
   iso ? new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso)) : EMPTY;
+/** Giờ và phút, dùng cho bài viết */
+export const minute = (iso: string | null | undefined) =>
+  iso ? new Intl.DateTimeFormat("vi-VN", { timeZone: TZ, hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso)) : EMPTY;
+/** Giá trị cho ô nhập ngày giờ. Ô nhập luôn hiểu theo giờ Việt Nam (UTC+7, không đổi giờ mùa), dù máy đặt múi giờ khác. */
+export const toLocalInput = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 7 * 3600_000).toISOString().slice(0, 16) : "");
+export const fromLocalInput = (value: string) => (value ? `${value.slice(0, 16)}:00+07:00` : null);
+
 /** Ngày dạng YYYY-MM-DD, không đổi múi giờ */
 export const day = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : EMPTY);
 

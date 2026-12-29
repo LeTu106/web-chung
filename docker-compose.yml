@@ -7,6 +7,8 @@ x-backend: &backend
   env_file: .env
   environment:
     DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Hãy chạy ./cai-dat.sh trước}@db/webchung_${DATA_MODE:-sample}
+    # Bài viết luôn nằm ở cơ sở dữ liệu thật, nên không mất khi đổi từ dữ liệu mẫu sang dữ liệu thật.
+    POSTS_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db/webchung_live
   depends_on:
     db: { condition: service_healthy }
 
