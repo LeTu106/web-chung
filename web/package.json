@@ -1,7 +1,7 @@
 {
   "name": "web-chung",
   "private": true,
-  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --test lib/lib.test.ts lib/posts.test.ts" },
+  "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "test": "node --test lib/lib.test.ts lib/posts.test.ts lib/commodities.test.ts" },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.2.0",
     "lightweight-charts": "5.4.0",

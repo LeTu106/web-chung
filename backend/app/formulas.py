@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
+from math import sqrt
 
 # Giá tham chiếu và giá phiên trước cách nhau quá số ngày này thì có thể do thiếu dữ liệu,
 # nên chỉ điều chỉnh khi có sự kiện quyền xác nhận.
@@ -208,6 +209,91 @@ def debt_to_equity(debt: float | None, equity: float | None, is_bank: bool) -> f
     if is_bank or debt is None or equity is None or equity <= 0:
         return None
     return debt / equity
+
+
+# ---------- Hàng hóa ----------
+
+
+def months_before(day: date, months: int) -> date:
+    """Lùi số tháng theo lịch. 31/3 lùi một tháng là ngày cuối tháng 2."""
+    index = day.year * 12 + day.month - 1 - months
+    year, month = divmod(index, 12)
+    for d in range(day.day, 27, -1):
+        try:
+            return date(year, month + 1, d)
+        except ValueError:
+            continue
+    return date(year, month + 1, min(day.day, 28))
+
+
+def change_over(points: Sequence[tuple[date, float]], months: int, max_gap_days: int = 0) -> float | None:
+    """Thay đổi của giá trị cuối so với `months` tháng trước. `points` xếp từ cũ đến mới.
+
+    Lấy giá trị gần nhất không muộn hơn ngày gốc, và không sớm hơn quá `max_gap_days` ngày.
+    Số liệu tháng dùng max_gap_days=0: thiếu đúng tháng gốc thì để trống.
+    """
+    if not points:
+        return None
+    target = months_before(points[-1][0], months)
+    base = next((p for p in reversed(points) if p[0] <= target), None)
+    if base is None or (target - base[0]).days > max_gap_days:
+        return None
+    return growth(points[-1][1], base[1])
+
+
+def change_ytd(points: Sequence[tuple[date, float]]) -> float | None:
+    """Thay đổi so với giá trị cuối cùng của tháng 12 năm trước."""
+    if not points:
+        return None
+    year = points[-1][0].year - 1
+    base = next((p for p in reversed(points) if p[0].year == year), None)
+    return None if base is None or base[0].month != 12 else growth(points[-1][1], base[1])
+
+
+def range_position(values: Sequence[float]) -> float | None:
+    """Vị trí của giá trị cuối trong vùng thấp nhất đến cao nhất: 0 là đáy, 1 là đỉnh."""
+    if len(values) < 2 or max(values) == min(values):
+        return None
+    return (values[-1] - min(values)) / (max(values) - min(values))
+
+
+def monthly_average(points: Sequence[tuple[date, float]]) -> dict[date, float]:
+    """Bình quân theo tháng, khóa là ngày đầu tháng."""
+    groups: dict[date, list[float]] = {}
+    for day, value in points:
+        groups.setdefault(day.replace(day=1), []).append(value)
+    return {m: sum(v) / len(v) for m, v in groups.items()}
+
+
+def correlation(xs: Sequence[float], ys: Sequence[float]) -> float | None:
+    """Hệ số tương quan Pearson, từ -1 đến 1."""
+    if len(xs) != len(ys) or len(xs) < 2:
+        return None
+    mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+    sxx, syy = sum((x - mx) ** 2 for x in xs), sum((y - my) ** 2 for y in ys)
+    if sxx <= 0 or syy <= 0:
+        return None
+    r = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sqrt(sxx * syy)
+    return max(-1.0, min(1.0, r))
+
+
+def monthly_correlation(
+    a: dict[date, float], b: dict[date, float], window: int = 36, minimum: int = 24
+) -> tuple[float | None, int]:
+    """Tương quan giữa % thay đổi hằng tháng của hai chuỗi trong `window` tháng gần nhất cùng có số.
+
+    Trả về (hệ số, số tháng đã dùng). Ít hơn `minimum` tháng thì hệ số để trống.
+    """
+    shared = sorted(a.keys() & b.keys())
+    if not shared:
+        return None, 0
+    end, xs, ys = shared[-1], [], []
+    for i in range(window):
+        cur, prev = months_before(end, i), months_before(end, i + 1)
+        if all(k in s and s[k] > 0 for s in (a, b) for k in (cur, prev)):
+            xs.append(a[cur] / a[prev] - 1)
+            ys.append(b[cur] / b[prev] - 1)
+    return (correlation(xs, ys) if len(xs) >= minimum else None), len(xs)
 
 
 def compute_metrics(

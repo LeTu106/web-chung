@@ -1,6 +1,6 @@
 # web-chung
 
-Web chứng khoán riêng: bảng giá, chi tiết cổ phiếu, bộ lọc cho HOSE và UPCoM, cùng trang tin và nhận định bạn tự viết.
+Web chứng khoán riêng: bảng giá, chi tiết cổ phiếu, bộ lọc cho HOSE và UPCoM, trang hàng hóa và cổ phiếu liên quan, cùng trang tin và nhận định bạn tự viết.
 
 ## Cài đặt trên máy của bạn
 
@@ -22,6 +22,15 @@ Bài viết luôn nằm ở cơ sở dữ liệu thật `webchung_live`, nên v�
 ```
 docker compose exec -T db pg_dump -U postgres -t posts webchung_live > bai-viet.sql
 ```
+
+## Hàng hóa
+
+Giá hàng hóa luôn là số thật, không cần khóa, kể cả khi bảng giá chạy bằng DỮ LIỆU MẪU. Hệ thống tự lấy lại mỗi 12 giờ, nếu lỗi thì thử lại sau 1 giờ và giữ số cũ.
+
+- [World Bank Pink Sheet](https://www.worldbank.org/en/research/commodity-markets): bình quân tháng, công bố đầu tháng sau, giấy phép CC BY 4.0.
+- [EIA](https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=D): dầu Brent giao ngay theo ngày, công bố trễ vài ngày.
+
+Danh mục mặt hàng và nhóm cổ phiếu nằm trong `backend/app/commodities.py`. Mỗi quan hệ phải có lý do và bài viết làm nguồn. Giá cổ phiếu và tương quan chỉ hiện khi có dữ liệu thật từ SSI.
 
 ## Kiểm tra nguồn trước khi tin dùng
 
@@ -47,6 +56,10 @@ Phải dừng `worker` trước, vì SSI chỉ cho một phiên đăng nhập tr
 | Nợ/vốn chủ | Nợ vay chịu lãi / vốn chủ. Không áp dụng cho ngân hàng |
 | So với MA | Giá / trung bình động 20, 50, 200 phiên − 1 |
 | RSI(14) | Phương pháp Wilder |
+| Hàng hóa: 1, 3, 12 tháng | Giá mới nhất / giá cùng ngày hoặc cùng tháng của kỳ gốc − 1. Thiếu kỳ gốc thì trống |
+| Hàng hóa: từ đầu năm | Giá mới nhất / giá cuối cùng của tháng 12 năm trước − 1 |
+| Vùng giá 5 năm | (Giá mới nhất − thấp nhất) / (cao nhất − thấp nhất) |
+| Tương quan | Pearson giữa % thay đổi hằng tháng của giá hàng hóa và giá cổ phiếu điều chỉnh, đều là bình quân tháng. Tối đa 36 tháng, tối thiểu 24 |
 | KL đột biến | Khối lượng hôm nay / trung bình 20 phiên trước |
 
 Giới hạn đã biết: vốn hóa dùng số cổ phiếu niêm yết, có thể cao hơn số đang lưu hành nếu có cổ phiếu quỹ. Khối lượng không điều chỉnh theo chia tách, nên chỉ số đột biến có thể lệch trong 20 phiên sau ngày chia.

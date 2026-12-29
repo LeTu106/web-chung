@@ -96,3 +96,15 @@ class FinancialProvider(Protocol):
     source: Source
 
     def financials(self, symbol: str, years: int) -> Iterable[Financial]: ...
+
+
+def fetch_file(http, url: str, limit: int = 20_000_000) -> bytes:
+    """Tải một tệp công khai, dừng nếu tệp lớn bất thường."""
+    with http.stream("GET", url) as r:
+        r.raise_for_status()
+        data = bytearray()
+        for chunk in r.iter_bytes():
+            data += chunk
+            if len(data) > limit:
+                raise ValueError("Tệp tải về lớn bất thường")
+    return bytes(data)

@@ -178,3 +178,72 @@ def test_compute_metrics_new_listing_and_empty():
     m = f.compute_metrics([bar(0, 10000)], None, None, 1000, [], False)
     assert m["market_cap"] == 1e7 and m["rsi14"] is None and m["avg_value_20"] is None
     assert all(v is None for v in f.compute_metrics([], None, None, None, [], False).values())
+
+
+# ---------- Hàng hóa ----------
+
+def month(i):
+    return date(2023 + i // 12, i % 12 + 1, 1)
+
+
+def test_months_before():
+    assert f.months_before(date(2026, 3, 31), 1) == date(2026, 2, 28)
+    assert f.months_before(date(2024, 3, 31), 1) == date(2024, 2, 29)
+    assert f.months_before(date(2026, 1, 15), 1) == date(2025, 12, 15)
+    assert f.months_before(date(2026, 11, 1), 12) == date(2025, 11, 1)
+
+
+def test_change_over_monthly_needs_exact_month():
+    points = [(month(0), 100.0), (month(1), 80.0), (month(3), 120.0)]
+    assert f.change_over(points, 3) == pytest.approx(0.2)
+    assert f.change_over(points, 2) == pytest.approx(0.5)
+    assert f.change_over(points, 1) is None  # thiếu tháng gốc thì không lấy tháng khác thay thế
+    assert f.change_over(points, 12) is None and f.change_over([], 1) is None
+
+
+def test_change_over_daily_uses_last_trading_day_before():
+    points = [(date(2026, 11, 13), 50.0), (date(2026, 11, 16), 70.0), (date(2026, 12, 15), 60.0)]
+    assert f.change_over(points, 1, 10) == pytest.approx(0.2)  # 15/11 là chủ nhật, gốc là 13/11
+    assert f.change_over(points, 1, 1) is None
+
+
+def test_change_ytd():
+    points = [(date(2025, 11, 1), 10.0), (date(2025, 12, 1), 20.0), (date(2026, 1, 1), 25.0)]
+    assert f.change_ytd(points) == pytest.approx(0.25)
+    assert f.change_ytd([points[0], points[2]]) is None and f.change_ytd([]) is None
+
+
+def test_range_position():
+    assert f.range_position([10, 30, 20]) == 0.5
+    assert f.range_position([10, 30]) == 1 and f.range_position([30, 10]) == 0
+    assert f.range_position([5, 5]) is None and f.range_position([5]) is None
+
+
+def test_monthly_average():
+    assert f.monthly_average([(date(2026, 1, 5), 10), (date(2026, 1, 20), 20), (date(2026, 2, 1), 7)]) == {
+        date(2026, 1, 1): 15, date(2026, 2, 1): 7}
+
+
+def test_correlation():
+    assert f.correlation([1, 2, 3], [2, 4, 6]) == pytest.approx(1)
+    assert f.correlation([1, 2, 3], [3, 2, 1]) == pytest.approx(-1)
+    assert f.correlation([1, 2, 3, 4], [2, 1, 4, 3]) == pytest.approx(0.6)  # tính tay: 3 / 5
+    assert f.correlation([1, 1, 1], [1, 2, 3]) is None and f.correlation([1], [1]) is None
+
+
+def test_monthly_correlation():
+    a, b, down = {month(0): 100.0}, {month(0): 50.0}, {month(0): 50.0}
+    for i in range(1, 40):
+        move = 0.05 if i % 3 else -0.08
+        a[month(i)] = a[month(i - 1)] * (1 + move)
+        b[month(i)] = b[month(i - 1)] * (1 + 2 * move)
+        down[month(i)] = down[month(i - 1)] * (1 - move)
+    r, n = f.monthly_correlation(a, b)
+    assert r == pytest.approx(1) and n == 36
+    assert f.monthly_correlation(a, down)[0] == pytest.approx(-1)
+    short = {m: v for m, v in b.items() if m >= month(20)}
+    assert f.monthly_correlation(a, short) == (None, 19)
+    assert f.monthly_correlation(a, {}) == (None, 0)
+    # Khuyết một tháng làm mất hai mức thay đổi, không được nối qua chỗ khuyết
+    gap = {m: v for m, v in b.items() if m != month(30)}
+    assert f.monthly_correlation(a, gap)[1] == 34

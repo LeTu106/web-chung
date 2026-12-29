@@ -9,7 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from . import auth, db, ingest, posts
+from . import auth, commodities, db, ingest, posts
 from .config import VN, Settings
 from .worker import in_session
 
@@ -52,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.posts_pool = app.state.pool if shared else db.make_pool(s.posts_database_url)
         with app.state.posts_pool.connection() as conn:
             posts.init(conn)
+            commodities.init(conn)
         yield
         app.state.pool.close()
         if not shared:
@@ -241,4 +242,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"ok": True}
 
     app.include_router(posts.make_router(owner))
+    app.include_router(commodities.make_router(allowed_sources, conn_dep))
     return app

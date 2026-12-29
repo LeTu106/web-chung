@@ -106,6 +106,18 @@ textarea { width: 100%; resize: vertical; line-height: 1.7; font-size: 16px; }
 .preview { border: 1px solid var(--line); border-radius: 6px; padding: 0 16px; min-height: 200px; overflow-wrap: anywhere; } .preview > .muted { padding: 16px 0; }
 .restored { background: var(--raise); border-radius: 6px; padding: 8px 12px; } .restored button { text-decoration: underline; }
 
+.commodities { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 620px), 1fr)); gap: 20px; padding: 4px 20px 32px; align-items: start; }
+.commodities section { background: var(--panel); border-radius: 10px; padding: 16px; min-width: 0; }
+.commodities h3 { font-size: 15px; margin: 0; } .chart.short { height: 300px; }
+.commodities thead th { position: static; } .commodities th, .commodities td { padding-inline: 8px; }
+.commodities .group th { color: var(--accent); padding-top: 12px; }
+.commodities tbody tr[class=""], .commodities .picked { cursor: pointer; } .commodities .picked { background: var(--raise); }
+.commodities td button { text-align: left; } .commodities td button strong, .commodities td button small, .commodities td strong + small { display: block; }
+.commodities .reason { white-space: normal; min-width: 200px; } .commodities .related { margin-top: 20px; }
+.range { display: inline-block; position: relative; width: 64px; height: 26px; border-bottom: 4px solid var(--line); text-align: center; font-size: 12.5px; }
+.range i { position: absolute; bottom: -6px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); }
+.effect { border: 1px solid currentColor; border-radius: 4px; padding: 1px 6px; font-size: 12.5px; } .effect.mixed { color: var(--flat); }
+
 @media (max-width: 860px) {
   .screener { display: block; overflow: auto; } .screener aside { border: 0; } .screener .scroll { max-height: 80dvh; }
   .status { margin-left: 0; order: 3; } .facts { margin-left: 0; } .save { margin-left: 0; }

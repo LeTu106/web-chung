@@ -8,7 +8,7 @@ import threading
 import time
 from datetime import date, datetime, timedelta
 
-from . import db, ingest
+from . import commodities, db, ingest
 from .config import VN, Settings
 from .providers.fhsc import FhscProvider
 from .providers.sample import SampleProvider
@@ -112,6 +112,9 @@ def main() -> None:
     pool = db.make_pool(s.database_url)
     with pool.connection() as conn:
         db.init(conn, s.data_mode)
+    threading.Thread(
+        target=commodities.run_forever, args=(s.posts_database_url or s.database_url, threading.Event()), daemon=True
+    ).start()
     while True:
         try:
             market, fin = providers(s)
