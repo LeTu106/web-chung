@@ -1,0 +1,46 @@
+name: web-chung
+
+x-backend: &backend
+  build: ./backend
+  image: web-chung-backend
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?Hãy chạy ./cai-dat.sh trước}@db/webchung_${DATA_MODE:-sample}
+  depends_on:
+    db: { condition: service_healthy }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Hãy chạy ./cai-dat.sh trước}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./deploy/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U postgres -d webchung_live -c 'SELECT 1' >/dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  api:
+    <<: *backend
+
+  worker:
+    <<: *backend
+    command: python -m app.worker
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+    # Chỉ mở trên chính máy này, người khác trong mạng không vào được.
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+
+volumes:
+  db:
